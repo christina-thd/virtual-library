@@ -215,9 +215,10 @@ function ratingsHtml(s, kind, items) {
       <span class="genre-bar"><i style="width:${(r.stars[n] / most) * 100}%"></i></span>
       <span class="genre-count">${r.stars[n]}</span>
     </div>`).join('');
-  const perCategory = kind ? '' : `<div class="stats-averages">${shownKinds.map((k) => {
+  const perCategory = kind ? '' : `<div class="kind-averages">${shownKinds.map((k) => {
     const { average } = libraryStats(items, { kind: k.id }).ratings;   // all time: no dates needed
-    return average ? `<span data-category="${k.category}" title="${k.plural}">${icon(k.icon)}${average.toFixed(1)}</span>` : '';
+    return average ? `<div class="review-fact" data-category="${k.category}"><span>${icon(k.icon)}${k.plural}</span>
+      <strong>${average.toFixed(1)}${star()}</strong></div>` : '';
   }).join('')}</div>`;
   return section('Ratings', `
     <div class="stats-average"><strong>${r.average.toFixed(1)}</strong>${star()}<span>average of ${r.rated} rated</span></div>

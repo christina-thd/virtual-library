@@ -7,6 +7,7 @@
 - Picking a season starts on episode 1
 - Dropped it needs a second tap
 - Home screen says how many are still to go
+- Stats list each category's average rating
 
 ## 4.3.0
 - Search books in English or Greek
