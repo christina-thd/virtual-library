@@ -2,6 +2,7 @@
 
 ## 4.4.0
 - Fix the platform falling under game titles
+- Discard after adding to Done takes it back
 
 ## 4.3.0
 - Search books in English or Greek

@@ -30,12 +30,13 @@ export function createDetails({ getItem }) {
   let draft = null;
   let noteOpen = false;
   let leftOffOpen = false;
-  let options = {};                 // how it was opened: { fromSearch }
+  let options = {};                 // how it was opened: { fromSearch, addedAs: the adding's activity entry, until changed }
   let waitingFor = null;            // just added: opens when the item arrives with the next view
   let removeArmed = false;          // remove needs a second tap
   let disarmTimer = null;
 
   function send(action) {
+    options = { ...options, addedAs: null };       // a change kept: the adding stays
     return sendAction(action).catch((err) => {
       toast(err.message, { error: true });
       throw err;
@@ -392,13 +393,18 @@ export function createDetails({ getItem }) {
     const answer = await ask({ title: 'Save changes?', yes: { id: 'save', label: 'Save' }, no: { id: 'discard', label: 'Discard' } });
     if (answer === 'discard') {
       draft = null;
+      // just added from the search and nothing kept since: discarding takes the adding back too
+      if (options.addedAs) {
+        sendAction({ type: 'undo', entryId: options.addedAs })
+          .then(() => toast(`“${item.title}” not added`, { icon: 'check' }), (err) => toast(err.message, { error: true }));
+      }
       return true;
     }
     return answer === 'save' ? save(item) : false;
   }
 
   return {
-    /** @param {{ fromSearch?: boolean }} [how] */
+    /** @param {{ fromSearch?: boolean, addedAs?: string }} [how] */
     open(id, how = {}) {
       const item = getItem(id);
       waitingFor = item ? null : id;

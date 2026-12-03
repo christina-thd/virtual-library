@@ -19,7 +19,7 @@ const MIN_QUERY = 2;
 /**
  * @param {object} options
  * @param {() => import('../shared/library.js').Item[]} options.getItems    the library, to mark what's in it
- * @param {(itemId: string, how: { fromSearch?: boolean }) => void} options.openItem
+ * @param {(itemId: string, how: { fromSearch?: boolean, addedAs?: string }) => void} options.openItem
  */
 export function createSearch({ getItems, openItem }) {
   // closing clears the search, once it has slid away (so its results don't change while you watch it go)
@@ -173,7 +173,8 @@ export function createSearch({ getItems, openItem }) {
         ? `“${entry.title}” added. ${pileLine()}`
         : `“${entry.title}” added to ${STATUS_LABELS[status]}`;
       toast(message, { icon: 'check', action: undoFor(added) });
-      if (status === 'done') openItem(itemId, { fromSearch: true });   // to rate it, if you like
+      // to rate it, if you like (Discard there takes the adding back too)
+      if (status === 'done') openItem(itemId, { fromSearch: true, addedAs: added.activityId });
     } catch (err) {
       toast(err.message, { error: true });
       for (const b of buttons) b.disabled = false;
