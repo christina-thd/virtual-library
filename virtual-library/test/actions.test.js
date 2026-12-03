@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import { ActionError, ACTION_TYPES, applyAction } from '../src/library/actions.js';
+import { ActionError, ACTION_TYPES, afterLookUp, applyAction, nextEpisode } from '../src/library/actions.js';
 import { createInitialState } from '../src/library/state.js';
 
 const NOW = 1_700_000_000_000;
@@ -238,6 +238,41 @@ describe('setLeftOff', () => {
     rejects({ type: 'setLeftOff', itemId: add(), at: 2 }, 400, /books/);
     const id = add({ category: 'book', source: null, title: 'Dune' });
     for (const at of [0, -3, 2.5, '12', 1e9]) rejects({ type: 'setLeftOff', itemId: id, at }, 400);
+  });
+});
+
+describe('a series in and out of Waiting', () => {
+  test('the next episode: the first not seen at the last catch-up, from each season\'s episodes', () => {
+    assert.deepEqual(nextEpisode({ caughtUp: [{ episodes: 16 }], seasonEpisodes: [8, 8, 10] }), { season: 3, episode: 1 });
+    assert.deepEqual(nextEpisode({ caughtUp: [{ episodes: 12 }], seasonEpisodes: [8, 8] }), { season: 2, episode: 5 });
+    assert.equal(nextEpisode({ caughtUp: [{ episodes: 16 }], seasonEpisodes: [8, 8] }), null);          // nothing new out
+    assert.equal(nextEpisode({ caughtUp: [{ episodes: 16 }], seasonEpisodes: null }), null);             // not known
+  });
+
+  test('back from Waiting to Pending: where you left off is the next season\'s first episode', () => {
+    const id = add({ status: 'waiting', episodes: 16, seasons: 2, seasonEpisodes: [8, 8] });
+    Object.assign(itemOf(id), { episodes: 24, seasons: 3, seasonEpisodes: [8, 8, 8] });          // a new season, found weekly
+    apply({ type: 'setStatus', itemId: id, status: 'pending' }, { ...ctx, now: NOW + 30 * 86_400_000 });
+    assert.deepEqual(itemOf(id).seenUpTo, { season: 3, episode: 1 });
+  });
+
+  test('looked up after moving: episodes found then count as seen, and the next episode is found', () => {
+    const id = add({ status: 'waiting', episodes: 16, seasons: 2, seasonEpisodes: [8, 8] });
+    const later = NOW + 60 * 86_400_000;
+    apply({ type: 'setStatus', itemId: id, status: 'pending' }, { ...ctx, now: later });
+    assert.equal(itemOf(id).seenUpTo, null);                                                       // season 3 not known yet
+    Object.assign(itemOf(id), { episodes: 24, seasons: 3, seasonEpisodes: [8, 8, 8] });          // the look-up finds it
+    assert.equal(afterLookUp(itemOf(id), { at: later, from: 'waiting' }), true);
+    assert.deepEqual(itemOf(id).seenUpTo, { season: 3, episode: 1 });
+    // watched it, back to Waiting before the catalog's count changed: nothing new kept; the look-up then has 8 more
+    const back = later + 10 * 86_400_000;
+    Object.assign(itemOf(id), { episodes: 16, seasonEpisodes: [8, 8] });
+    apply({ type: 'setStatus', itemId: id, status: 'waiting' }, { ...ctx, now: back });
+    assert.equal(itemOf(id).caughtUp.length, 1);
+    Object.assign(itemOf(id), { episodes: 24, seasonEpisodes: [8, 8, 8] });
+    afterLookUp(itemOf(id), { at: back, from: 'pending' });
+    assert.deepEqual(itemOf(id).caughtUp.at(-1), { at: back, episodes: 24 });
+    assert.equal(afterLookUp(itemOf(id), { at: back, from: 'pending' }), false);                 // once
   });
 });
 

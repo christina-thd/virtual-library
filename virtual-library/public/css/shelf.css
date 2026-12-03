@@ -87,7 +87,13 @@
 }
 .head-sentinel { height: 1px; }
 .filters { padding: 10px 16px 12px; }
+/* each tab as wide as it needs ("Pending 118" more than "Done 9"), the count next to its name */
+.status-tabs { grid-auto-columns: auto; }
+.status-tabs > button { gap: 4px; padding: 0 6px; font-size: 13px; }
 .status-tabs .count { font-weight: 500; opacity: 0.7; font-variant-numeric: tabular-nums; }
+/* still too long (thousands, a small phone): the counts under the names (js/library/category.js) */
+.status-tabs.stacked > button { flex-direction: column; gap: 3px; line-height: 1.1; }
+.status-tabs.stacked .count { font-size: 11px; }
 
 /* tabs and the sort button side by side */
 .filters { display: flex; align-items: center; gap: 8px; }
@@ -176,7 +182,8 @@
   font-weight: 600;
   line-height: 1.25;
 }
-.card-meta { margin-top: 3px; color: var(--faint); font-size: 12px; min-height: 15px; }
+.card-meta { margin-top: 3px; color: var(--faint); font-size: 12px; }
+.card-meta:empty { display: none; }                /* no year (Steam doesn't say): what's under it moves up */
 .card-fact { margin-top: 1px; color: var(--faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ----- empty shelf ----- */

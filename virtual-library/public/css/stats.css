@@ -123,6 +123,12 @@
   font-weight: 600;
 }
 .stats-averages svg.icon { width: 14px; height: 14px; color: var(--tint); }
+/* ratings: each kind's average, a line each */
+.kind-averages { margin-bottom: 12px; }
+.kind-averages .review-fact span { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); }
+.kind-averages .review-fact svg.icon { width: 15px; height: 15px; color: var(--tint); }
+.kind-averages .review-fact strong { display: inline-flex; align-items: center; gap: 4px; }
+.kind-averages .review-fact strong svg { width: 13px; height: 13px; fill: var(--star); }
 
 /* the oldest pending item: tap to open it */
 .stats-oldest { display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: center; width: 100%; text-align: left; }

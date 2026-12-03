@@ -221,3 +221,15 @@
   box-shadow: 0 8px 24px -10px var(--glow);
 }
 .details-save:active { transform: scale(0.97); }
+/* saving: a small spinner until the server has it */
+.details-save.saving { display: flex; align-items: center; justify-content: center; gap: 8px; opacity: 0.75; }
+.details-save.saving::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

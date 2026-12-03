@@ -45,6 +45,47 @@ function trackCatchUp(item, status, now, settingUp) {
   }
 }
 
+/**
+ * The first episode not seen yet of a series that was caught up (in Waiting): { season, episode }, from how many each
+ * season has (or null when that isn't known, or nothing new is out).
+ */
+export function nextEpisode(item) {
+  const seen = item.caughtUp?.at(-1)?.episodes;
+  if (seen == null || !Array.isArray(item.seasonEpisodes)) return null;
+  let before = 0;
+  for (const [i, count] of item.seasonEpisodes.entries()) {
+    if (count && before + count > seen) return { season: i + 1, episode: seen - before + 1 };
+    before += count ?? 0;
+  }
+  return null;
+}
+
+/**
+ * A series moved to Waiting (`at`: that catch-up's time), then looked up: episodes the catalog didn't know about yet
+ * were seen too, so the catch-up has them. Moved from Waiting to Pending: where you left off is the next episode.
+ * True when anything changed.
+ */
+export function afterLookUp(item, { at, from }) {
+  if (item.status === 'waiting' && item.episodes != null) {
+    const last = item.caughtUp.at(-1);
+    if (last && last.at === at && from !== 'waiting') {
+      if (item.episodes <= (last.episodes ?? 0)) return false;
+      last.episodes = item.episodes;
+      return true;
+    }
+    if (last?.episodes != null && item.episodes <= last.episodes) return false;
+    item.caughtUp.push({ at, episodes: item.episodes });
+    return true;
+  }
+  if (item.status === 'pending' && from === 'waiting') {
+    const next = nextEpisode(item);
+    if (!next || (item.seenUpTo?.season === next.season && item.seenUpTo?.episode === next.episode)) return false;
+    item.seenUpTo = next;
+    return true;
+  }
+  return false;
+}
+
 function getItem(state, itemId) {
   const item = findItem(state, itemId);
   if (!item) throw new ActionError(`No item ${itemId} in the library`, 404);
@@ -101,6 +142,8 @@ const handlers = {
     oneOf(status, statusesFor(item.category), 'status');
     if (item.status === status) return;
     if (item.category === 'series') trackCatchUp(item, status, ctx.now, state.setupStep !== null);
+    // back from Waiting to watch: where you left off is the next episode (a new season's first), when it's known
+    if (item.category === 'series' && item.status === 'waiting' && status === 'pending') item.seenUpTo = nextEpisode(item) ?? item.seenUpTo;
     item.status = status;
     item.finishedAt = status === 'done' ? ctx.now : null;
     item.beforeStats = status === 'done' && state.setupStep !== null;

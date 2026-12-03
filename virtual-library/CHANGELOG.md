@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.4.0
+- Fix the platform falling under game titles
+- Discard after adding to Done takes it back
+- Fix the old rating showing for a moment after saving
+- Picking a season starts on episode 1
+- Dropped it needs a second tap
+- Home screen says how many are still to go
+- Stats list each category's average rating
+- Tabs fit counts in the hundreds
+- Year in review shows the series finished next to the episodes
+
 ## 4.3.0
 - Search books in English or Greek
 - Add a note to finished books

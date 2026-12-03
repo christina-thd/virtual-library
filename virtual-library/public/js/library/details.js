@@ -22,7 +22,7 @@ const DISARM_MS = 3000;
 /** @param {{ getItem: (id: string) => import('../shared/library.js').Item | undefined }} options */
 export function createDetails({ getItem }) {
   const panel = $('details');
-  const sheet = createSheet($('detailsLayer'), { onClose: () => { itemId = null; draft = null; }, beforeClose: askToSave });
+  const sheet = createSheet($('detailsLayer'), { onClose: () => { itemId = null; draft = null; settling = false; saving = false; }, beforeClose: askToSave });
 
   let itemId = null;
   // changes not saved yet: { rating, hours and leftOff (as typed), note } (each undefined while unchanged), and
@@ -30,12 +30,18 @@ export function createDetails({ getItem }) {
   let draft = null;
   let noteOpen = false;
   let leftOffOpen = false;
-  let options = {};                 // how it was opened: { fromSearch }
+  // just saved: what was saved stays shown until the server's update has it (not the old rating for a moment)
+  let settling = false;
+  let saving = false;               // Save tapped: "Saving…" until the server's update has it
+  let settleTimer = null;
+  let options = {};                 // how it was opened: { fromSearch, addedAs: the adding's activity entry, until changed }
   let waitingFor = null;            // just added: opens when the item arrives with the next view
   let removeArmed = false;          // remove needs a second tap
+  let dropArmed = false;            // dropping too (undoing it doesn't)
   let disarmTimer = null;
 
   function send(action) {
+    options = { ...options, addedAs: null };       // a change kept: the adding stays
     return sendAction(action).catch((err) => {
       toast(err.message, { error: true });
       throw err;
@@ -107,8 +113,8 @@ export function createDetails({ getItem }) {
               aria-checked="${status === item.status}">${icon(STATUS_ICONS[status])}${STATUS_LABELS[status]}</button>`).join('')}
         </div>
 
-        <button type="button" class="pill details-drop ${item.dropped ? 'on' : ''}" data-drop aria-pressed="${item.dropped}">
-          ${icon('trash')}${item.dropped ? 'Dropped · tap to undo' : 'Dropped it'}
+        <button type="button" class="pill details-drop ${item.dropped || dropArmed ? 'on' : ''}" data-drop aria-pressed="${item.dropped}">
+          ${icon('trash')}${item.dropped ? 'Dropped · tap to undo' : dropArmed ? 'Tap again to drop' : 'Dropped it'}
         </button>
 
         ${done ? `
@@ -136,7 +142,8 @@ export function createDetails({ getItem }) {
         ${keepsLeftOff(item) ? leftOffHtml(item, value.leftOff) : ''}
         ${keepsSeen(item) ? seenHtml(item, value) : ''}
 
-        ${dirty(item) ? '<button type="button" class="details-save" data-save>Save</button>' : ''}
+        ${saving ? '<button type="button" class="details-save saving" disabled>Saving…</button>'
+          : dirty(item) && !settling ? '<button type="button" class="details-save" data-save>Save</button>' : ''}
 
         <button type="button" class="pill danger details-remove ${removeArmed ? 'armed' : ''}" data-remove>
           ${removeArmed ? 'Tap again to remove' : 'Remove from library'}
@@ -149,13 +156,14 @@ export function createDetails({ getItem }) {
    * that opens the field.
    */
   function leftOffHtml(item, typed) {
-    const saved = item.leftOff != null;
+    const at = settling ? Number(typed) || null : item.leftOff;
+    const saved = at != null;
     const unit = leftOffUnit(item);
     const short = unit === 'page' ? 'Page' : 'Vol.';
     const total = unit === 'page' ? item.pages : item.volumes;
     return `
-      <button type="button" class="pill left-off-toggle ${item.leftOff ? 'on' : ''}" data-left-off-toggle aria-expanded="${leftOffOpen}"
-        aria-controls="leftOffInput">${icon('bookmark')}${item.leftOff ? `${short} ${item.leftOff}` : 'Left off at'}</button>
+      <button type="button" class="pill left-off-toggle ${at ? 'on' : ''}" data-left-off-toggle aria-expanded="${leftOffOpen}"
+        aria-controls="leftOffInput">${icon('bookmark')}${at ? `${short} ${at}` : 'Left off at'}</button>
       ${leftOffOpen ? `
       <form class="hours left-off" data-field>
         <span class="hours-field">
@@ -183,7 +191,8 @@ export function createDetails({ getItem }) {
 
   /** A series' last seen episode: the same bookmark button ("S2 · E5" on it), opening a season and an episode picker. */
   function seenHtml(item, value) {
-    const seen = item.seenUpTo;
+    const seen = !settling ? item.seenUpTo
+      : Number(value.season) ? { season: Number(value.season), episode: Number(value.episode) || null } : null;
     const saved = seen != null;
     const label = !seen ? 'Left off at' : seen.episode ? `S${seen.season} · E${seen.episode}` : `Season ${seen.season}`;
     const seasons = item.seasons ?? item.seasonEpisodes?.length;
@@ -215,6 +224,13 @@ export function createDetails({ getItem }) {
   function disarm() {
     clearTimeout(disarmTimer);
     removeArmed = false;
+    dropArmed = false;
+  }
+
+  /** A first tap: the button asks for a second one, for a few seconds. */
+  function arm(item) {
+    disarmTimer = setTimeout(() => { disarm(); if (itemId) render(getItem(itemId)); }, DISARM_MS);
+    render(item);
   }
 
   panel.addEventListener('click', async (e) => {
@@ -239,6 +255,12 @@ export function createDetails({ getItem }) {
     // given up on: it counts as done (no confetti), with a mark on its cover
     if (closest(e, '[data-drop]')) {
       const dropped = !item.dropped;
+      if (dropped && !dropArmed) {
+        disarm();
+        dropArmed = true;
+        return arm(item);
+      }
+      disarm();
       send({ type: 'setDropped', itemId, dropped })
         .then((result) => toast(dropped ? `“${item.title}” dropped` : `“${item.title}” is no longer dropped`, { icon: 'check', action: undoFor(result) }))
         .catch(() => {});
@@ -248,6 +270,7 @@ export function createDetails({ getItem }) {
     const starButton = closest(e, '[data-rate]');
     if (starButton) {
       const stars = Number(starButton.dataset.rate);
+      settling = false;
       draft = { ...draft, rating: stars === shown(item).rating ? null : stars };   // tap your rating again to clear it
       return render(item);
     }
@@ -262,6 +285,7 @@ export function createDetails({ getItem }) {
     // no longer keeping track: cleared straight away
     if (closest(e, '[data-left-off-clear]')) {
       const action = item.category === 'series' ? { type: 'setSeenUpTo', itemId, season: null } : { type: 'setLeftOff', itemId, at: null };
+      draft = { ...draft, leftOff: '', season: '', episode: '' };
       send(action).then(() => saved('Cleared'), () => {});
       return;
     }
@@ -273,14 +297,21 @@ export function createDetails({ getItem }) {
       return;
     }
 
-    if (closest(e, '[data-save]')) return save(item);
+    if (closest(e, '[data-save]')) {
+      saving = true;
+      render(item);
+      if (!(await save(item))) {                                 // something's wrong (it said what): Save again
+        saving = false;
+        render(getItem(itemId) ?? item);
+      }
+      return;
+    }
 
     if (closest(e, '[data-remove]')) {
       if (!removeArmed) {
+        disarm();
         removeArmed = true;
-        disarmTimer = setTimeout(() => { disarm(); if (itemId) render(getItem(itemId)); }, DISARM_MS);
-        render(item);
-        return;
+        return arm(item);
       }
       disarm();
       const removed = await send({ type: 'removeItem', itemId }).catch(() => null);
@@ -304,11 +335,11 @@ export function createDetails({ getItem }) {
     const item = itemId && getItem(itemId);
     const key = { hoursInput: 'hours', noteInput: 'note', leftOffInput: 'leftOff', seasonInput: 'season', episodeInput: 'episode' }[field.id];
     if (!item || !key) return;
+    settling = false;
     draft = { ...draft, [key]: field.value };
-    // picked from a list: shown, and a new season's episodes listed (the one picked kept if that season has it)
+    // picked from a list: shown, and a new season's episodes listed, starting on its first (none for no season)
     if (field.tagName === 'SELECT') {
-      const most = key === 'season' && (item.seasonEpisodes?.[Number(field.value) - 1] ?? item.episodes);
-      if (most && Number(shown(item).episode) > most) draft.episode = '';
+      if (key === 'season') draft.episode = field.value ? '1' : '';
       return render(item);
     }
     const button = panel.querySelector('[data-save]');
@@ -338,12 +369,19 @@ export function createDetails({ getItem }) {
     } catch {
       return false;                                              // it said why
     }
-    draft = null;
     noteOpen = false;
-    toast('Saved', { icon: 'check' });
-    const now = itemId && getItem(itemId);
-    if (now) render(now);
-    return true;
+    return saved();
+  }
+
+  /** The server's view has what was saved (or it's taking too long): the draft goes, the page shows the item. */
+  function settle(force = false) {
+    const item = itemId && getItem(itemId);
+    if (!settling || (!force && item && dirty(item))) return;
+    clearTimeout(settleTimer);
+    settling = false;
+    saving = false;
+    draft = null;
+    if (item) render(item);
   }
 
   async function saveSeen(seasonText, episodeText) {
@@ -356,13 +394,16 @@ export function createDetails({ getItem }) {
     return send({ type: 'setSeenUpTo', itemId, season, episode }).then(() => saved(), () => false);
   }
 
-  /** Saved (or cleared): the fields close and the page shows what's saved. */
+  /** Saved (or cleared): the fields close and the page shows what's saved, until the server's update has it. */
   function saved(message = 'Saved') {
-    draft = null;
     leftOffOpen = false;
     toast(message, { icon: 'check' });
+    settling = true;
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => settle(true), 3000);
     const now = itemId && getItem(itemId);
     if (now) render(now);
+    settle();                                                    // the update may have come first
     return true;
   }
 
@@ -377,12 +418,7 @@ export function createDetails({ getItem }) {
     } catch {
       return false;                                              // it said why
     }
-    draft = null;
-    leftOffOpen = false;
-    toast('Saved', { icon: 'check' });
-    const now = itemId && getItem(itemId);
-    if (now) render(now);
-    return true;
+    return saved();
   }
 
   /** Closing with changes not saved: asks first. Save saves (and closes); Discard drops them; swiping it away stays. */
@@ -392,13 +428,18 @@ export function createDetails({ getItem }) {
     const answer = await ask({ title: 'Save changes?', yes: { id: 'save', label: 'Save' }, no: { id: 'discard', label: 'Discard' } });
     if (answer === 'discard') {
       draft = null;
+      // just added from the search and nothing kept since: discarding takes the adding back too
+      if (options.addedAs) {
+        sendAction({ type: 'undo', entryId: options.addedAs })
+          .then(() => toast(`“${item.title}” not added`, { icon: 'check' }), (err) => toast(err.message, { error: true }));
+      }
       return true;
     }
     return answer === 'save' ? save(item) : false;
   }
 
   return {
-    /** @param {{ fromSearch?: boolean }} [how] */
+    /** @param {{ fromSearch?: boolean, addedAs?: string }} [how] */
     open(id, how = {}) {
       const item = getItem(id);
       waitingFor = item ? null : id;
@@ -406,6 +447,8 @@ export function createDetails({ getItem }) {
       if (!item) return;
       itemId = id;
       draft = null;
+      settling = false;
+      saving = false;
       noteOpen = false;
       leftOffOpen = false;
       disarm();
@@ -423,6 +466,7 @@ export function createDetails({ getItem }) {
         draft = null;
         return sheet.close({ force: true });
       }
+      settle();
       const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
       if (typing && ['hoursInput', 'noteInput', 'leftOffInput', 'seasonInput', 'episodeInput'].includes(document.activeElement.id)) return;   // redrawn on leaving
       render(item);

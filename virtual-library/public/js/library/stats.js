@@ -130,9 +130,13 @@ function reviewHtml(s, kind) {
     `<button type="button" data-review="${c.id}" data-category="${c.id}" aria-label="${c.plural}: ${r.byCategory[c.id]}">${icon(c.id)}${r.byCategory[c.id]}</button>`).join('');
   const tiles = timeTiles(r.time);
   const spent = kindsOf(kind).filter((k) => tiles[k.id][0] !== '0' && tiles[k.id][0] !== '0h');
+  // next to the episodes (all of them, also of series not finished): the series finished entirely
+  const seriesTile = r.seriesFinished ? `<div class="stats-number" data-category="series"><strong>${number(r.seriesFinished)}</strong>
+    <span>${icon('series')}series finished</span></div>` : '';
+  const numbers = spent.map((k) => timeNumbers(r.time, [k]) + (k.id === 'series' ? seriesTile : '')).join('');
   const time = spent.length ? `
     <div class="review-time"><span class="stats-note">${timeTitle(kind)}</span>
-      <div class="stats-summary">${timeNumbers(r.time, spent)}</div>
+      <div class="stats-summary">${numbers}</div>
     </div>` : '';
   const facts = [
     r.genres.length ? ['Top genres', r.genres.map((g) => escapeHtml(g.name)).join(', ')] : null,
@@ -215,9 +219,10 @@ function ratingsHtml(s, kind, items) {
       <span class="genre-bar"><i style="width:${(r.stars[n] / most) * 100}%"></i></span>
       <span class="genre-count">${r.stars[n]}</span>
     </div>`).join('');
-  const perCategory = kind ? '' : `<div class="stats-averages">${shownKinds.map((k) => {
+  const perCategory = kind ? '' : `<div class="kind-averages">${shownKinds.map((k) => {
     const { average } = libraryStats(items, { kind: k.id }).ratings;   // all time: no dates needed
-    return average ? `<span data-category="${k.category}" title="${k.plural}">${icon(k.icon)}${average.toFixed(1)}</span>` : '';
+    return average ? `<div class="review-fact" data-category="${k.category}"><span>${icon(k.icon)}${k.plural}</span>
+      <strong>${average.toFixed(1)}${star()}</strong></div>` : '';
   }).join('')}</div>`;
   return section('Ratings', `
     <div class="stats-average"><strong>${r.average.toFixed(1)}</strong>${star()}<span>average of ${r.rated} rated</span></div>
