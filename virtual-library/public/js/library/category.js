@@ -55,7 +55,7 @@ export function createCategoryView({ onBack }) {
     const found = query ? inCategory.filter((i) => matches(i, query)) : inCategory;
     for (const button of tabButtons()) {
       const count = found.filter((i) => i.status === button.dataset.status).length;
-      button.querySelector('.count').textContent = count ? String(count) : '';
+      button.querySelector('.count').textContent = String(count);
     }
     const context = { category, status, inCategory: inCategory.length, sort: currentSort().id, reversed, query };
     renderShelf(found.filter((i) => i.status === status), context, { animate });
