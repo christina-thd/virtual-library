@@ -4,6 +4,7 @@
 - Fix the platform falling under game titles
 - Discard after adding to Done takes it back
 - Fix the old rating showing for a moment after saving
+- Picking a season starts on episode 1
 
 ## 4.3.0
 - Search books in English or Greek

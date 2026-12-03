@@ -324,10 +324,9 @@ export function createDetails({ getItem }) {
     if (!item || !key) return;
     settling = false;
     draft = { ...draft, [key]: field.value };
-    // picked from a list: shown, and a new season's episodes listed (the one picked kept if that season has it)
+    // picked from a list: shown, and a new season's episodes listed, starting on its first (none for no season)
     if (field.tagName === 'SELECT') {
-      const most = key === 'season' && (item.seasonEpisodes?.[Number(field.value) - 1] ?? item.episodes);
-      if (most && Number(shown(item).episode) > most) draft.episode = '';
+      if (key === 'season') draft.episode = field.value ? '1' : '';
       return render(item);
     }
     const button = panel.querySelector('[data-save]');
