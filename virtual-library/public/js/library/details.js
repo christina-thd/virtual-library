@@ -37,6 +37,7 @@ export function createDetails({ getItem }) {
   let options = {};                 // how it was opened: { fromSearch, addedAs: the adding's activity entry, until changed }
   let waitingFor = null;            // just added: opens when the item arrives with the next view
   let removeArmed = false;          // remove needs a second tap
+  let dropArmed = false;            // dropping too (undoing it doesn't)
   let disarmTimer = null;
 
   function send(action) {
@@ -112,8 +113,8 @@ export function createDetails({ getItem }) {
               aria-checked="${status === item.status}">${icon(STATUS_ICONS[status])}${STATUS_LABELS[status]}</button>`).join('')}
         </div>
 
-        <button type="button" class="pill details-drop ${item.dropped ? 'on' : ''}" data-drop aria-pressed="${item.dropped}">
-          ${icon('trash')}${item.dropped ? 'Dropped · tap to undo' : 'Dropped it'}
+        <button type="button" class="pill details-drop ${item.dropped || dropArmed ? 'on' : ''}" data-drop aria-pressed="${item.dropped}">
+          ${icon('trash')}${item.dropped ? 'Dropped · tap to undo' : dropArmed ? 'Tap again to drop' : 'Dropped it'}
         </button>
 
         ${done ? `
@@ -223,6 +224,13 @@ export function createDetails({ getItem }) {
   function disarm() {
     clearTimeout(disarmTimer);
     removeArmed = false;
+    dropArmed = false;
+  }
+
+  /** A first tap: the button asks for a second one, for a few seconds. */
+  function arm(item) {
+    disarmTimer = setTimeout(() => { disarm(); if (itemId) render(getItem(itemId)); }, DISARM_MS);
+    render(item);
   }
 
   panel.addEventListener('click', async (e) => {
@@ -247,6 +255,12 @@ export function createDetails({ getItem }) {
     // given up on: it counts as done (no confetti), with a mark on its cover
     if (closest(e, '[data-drop]')) {
       const dropped = !item.dropped;
+      if (dropped && !dropArmed) {
+        disarm();
+        dropArmed = true;
+        return arm(item);
+      }
+      disarm();
       send({ type: 'setDropped', itemId, dropped })
         .then((result) => toast(dropped ? `“${item.title}” dropped` : `“${item.title}” is no longer dropped`, { icon: 'check', action: undoFor(result) }))
         .catch(() => {});
@@ -295,10 +309,9 @@ export function createDetails({ getItem }) {
 
     if (closest(e, '[data-remove]')) {
       if (!removeArmed) {
+        disarm();
         removeArmed = true;
-        disarmTimer = setTimeout(() => { disarm(); if (itemId) render(getItem(itemId)); }, DISARM_MS);
-        render(item);
-        return;
+        return arm(item);
       }
       disarm();
       const removed = await send({ type: 'removeItem', itemId }).catch(() => null);

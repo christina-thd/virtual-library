@@ -5,6 +5,7 @@
 - Discard after adding to Done takes it back
 - Fix the old rating showing for a moment after saving
 - Picking a season starts on episode 1
+- Dropped it needs a second tap
 
 ## 4.3.0
 - Search books in English or Greek
