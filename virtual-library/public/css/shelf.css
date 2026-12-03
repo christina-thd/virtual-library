@@ -87,9 +87,13 @@
 }
 .head-sentinel { height: 1px; }
 .filters { padding: 10px 16px 12px; }
-/* each count under its tab's name, so counts in the hundreds and thousands fit */
-.status-tabs > button { flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.1; }
-.status-tabs .count { font-size: 11px; font-weight: 500; opacity: 0.7; font-variant-numeric: tabular-nums; }
+/* each tab as wide as it needs ("Pending 118" more than "Done 9"), the count next to its name */
+.status-tabs { grid-auto-columns: auto; }
+.status-tabs > button { gap: 4px; padding: 0 6px; font-size: 13px; }
+.status-tabs .count { font-weight: 500; opacity: 0.7; font-variant-numeric: tabular-nums; }
+/* still too long (thousands, a small phone): the counts under the names (js/library/category.js) */
+.status-tabs.stacked > button { flex-direction: column; gap: 3px; line-height: 1.1; }
+.status-tabs.stacked .count { font-size: 11px; }
 
 /* tabs and the sort button side by side */
 .filters { display: flex; align-items: center; gap: 8px; }

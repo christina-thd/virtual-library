@@ -60,6 +60,13 @@ export function createCategoryView({ onBack }) {
     const context = { category, status, inCategory: inCategory.length, sort: currentSort().id, reversed, query };
     renderShelf(found.filter((i) => i.status === status), context, { animate });
     updateJump();
+    fitTabs();
+  }
+
+  /** The counts next to the tabs' names, or under them when one doesn't fit. */
+  function fitTabs() {
+    tabs.classList.remove('stacked');
+    tabs.classList.toggle('stacked', [...tabButtons()].some((b) => !b.hidden && b.scrollWidth > b.clientWidth));
   }
 
   tabs.addEventListener('click', (e) => {
@@ -135,6 +142,7 @@ export function createCategoryView({ onBack }) {
   $('jumpBottom').addEventListener('click', () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }));
   window.addEventListener('scroll', updateJump, { passive: true });
   window.addEventListener('resize', updateJump);
+  window.addEventListener('resize', () => category && fitTabs());
 
   markSelected();
 
@@ -159,7 +167,7 @@ export function createCategoryView({ onBack }) {
       query = '';
       closeFind();
       render({ animate: true });
-      requestAnimationFrame(updateJump);           // once the view is on screen
+      requestAnimationFrame(() => { updateJump(); fitTabs(); });           // once the view is on screen
     },
 
     hide() {
