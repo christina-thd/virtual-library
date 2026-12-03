@@ -48,7 +48,8 @@ src/                      server (Node, no framework, no dependencies)
   covers.js               saved cover images (CoverStore) and keeping them in step with the library
   catalog/genres.js       makes the catalogs' genres comparable (aliases; book genres picked out of subjects)
   catalog/details.js      looks up details in the background (provider.details), like covers: movie durations,
-                          series seasons and episodes, each season's too (again weekly for series not done yet), book and comic pages
+                          series seasons and episodes, each season's too (again weekly for series not done yet, and right away when one moves
+                          to or from Waiting: app.js, afterLookUp in actions.js), book and comic pages
   http-client.js          fetch with a timeout and a User-Agent, for catalogs and images
   store.js                JSON file storage: debounced, atomic writes
   sse.js                  Server-Sent Events hub for live updates

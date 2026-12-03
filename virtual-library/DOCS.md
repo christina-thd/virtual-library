@@ -20,7 +20,8 @@ Anything marked done until then counts as seen before; nothing else changes.
 ### The library
 
 - The home screen has one tile per kind (Movies, Series, Books, Manga/Comics, Games), with how many are pending
-  and done, and a few random covers. Tap a tile to open it; the back button (or ‹) returns home.
+  and done, and a few random covers; the line under the title says how many you've finished and how many are still to
+  go (pending and waiting). Tap a tile to open it; the back button (or ‹) returns home.
 - Don't use a category? Tap **⋯** at the top right of the home screen and switch it off. It leaves the home
   screen, the stats and the search, but everything in it is kept: switch it back on any time. One always stays on.
 - In each kind, **Pending** is everything you haven't seen, read or played yet, or haven't finished.
@@ -32,16 +33,20 @@ Anything marked done until then counts as seen before; nothing else changes.
   on every tab (the tabs show how many match). **✕** closes it.
 - On a long list, the arrows above **+** take you to the top or the bottom.
 - **Series** have a third tab, **Waiting**: series you've caught up on, waiting for a new season. Move a series there
-  from its page; when the new season is out, move it back to Pending.
+  from its page; when the new season is out, move it back to Pending: **Left off at** is then set to the new season's
+  first episode.
 - Tap a cover to open it: move it between Pending, (Waiting) and Done, rate it, or remove it. A finished game also
   has a **Playtime** field and a note (the button next to Playtime), if you want to keep track; a finished book has a
   note too (**Note**, under the rating). One with a note has a small badge on its cover. A rating, playtime or note is
-  saved with **Save**; closing with changes not saved asks first.
+  saved with **Save**; closing with changes not saved asks first. Tapping **Discard** there on something you've just
+  added to Done from the search takes the adding back too.
 - **Left off at** (the bookmark button on an item's page) keeps your place: the page of a pending book or comic, the volume
-  of a pending manga, or the season and episode of a series in Pending or Waiting (picked from a list), never past the end.
+  of a pending manga, or the season and episode of a series in Pending or Waiting (picked from a list: a season starts
+  on its first episode), never past the end.
   It shows on the cover's card too. **✕** clears it, and finishing the item clears it too. It isn't counted in the stats.
-- Gave up on something because it wasn't worth finishing? Tap **Dropped it** on its page. It goes to Done (no confetti),
-  greyed out with a red **Dropped** band across its cover. Tap it again to undo, or move it back to Pending.
+- Gave up on something because it wasn't worth finishing? Tap **Dropped it** on its page, then again (**Tap again to
+  drop**). It goes to Done (no confetti), greyed out with a red **Dropped** band across its cover. Tap it once more to undo,
+  or move it back to Pending.
 - **+** inside a kind adds to that kind only (e.g. "Add a game"). **+** on the home screen lets you pick the kind
   (it starts on the one you picked last).
 - To close the search or an item, tap **Close** (or **Back to search**), swipe it down from the top, or use your phone's back button.
@@ -49,12 +54,13 @@ Anything marked done until then counts as seen before; nothing else changes.
 - **Stats** (the chart button at the top of the home screen): what you finished each month over the last year,
   your streak of months in a row, your top genres and creators (directors, networks, authors), the publishers of your comics (Marvel, DC…), totals
   (hours of movies, episodes, pages, manga volumes, comics read, playtime), records (the longest movie, biggest book…), release decades
-  (for movies, series and books), ratings, the oldest thing still pending, and a year in review (tap its total, or a
-  category's count, to see what you finished). For the whole library or one kind. Dropped things are counted on their own, not as finished;
+  (for movies, series and books), ratings (and each kind's average), the oldest thing still pending, and a year in
+  review (tap its total, or a category's count, to see what you finished). For the whole library or one kind. Dropped things are counted on their own, not as finished;
   moving something back to Pending takes it out of the month it was finished in. The monthly and this-year numbers
   count from the day you updated to 3.0.0 (shown under the chart), so a library filled in all at once doesn't skew them.
-  Episodes count when you see them: moving a series to Waiting counts the episodes out then, and finishing it
-  counts the rest. They show in time spent and the year in review. Manga and comics are counted apart:
+  Episodes count when you see them: moving a series to Waiting counts the episodes out then (a season that's just
+  come out too), and finishing it counts the rest. They show in time spent and the year in review, next to how many
+  series you finished. Manga and comics are counted apart:
   a manga by its volumes, a comic as one book.
 
 ### Ratings
