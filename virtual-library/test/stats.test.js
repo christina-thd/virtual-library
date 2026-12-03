@@ -124,6 +124,7 @@ test('episodes count when seen: each catch-up on a waiting series, and the rest 
   const stats = libraryStats(shows, { now: NOW });
   assert.equal(stats.time.episodes, 20 + 10 + 12 + 9);
   assert.equal(stats.review.time.episodes, 20 + 4 + 10);                                        // Aug, Sep, Oct 2026
+  assert.equal(stats.review.seriesFinished, 1);                                                // the episodes are of 2
   assert.equal(libraryStats(shows, { now: NOW, year: 2025 }).review.time.episodes, 8);
 });
 

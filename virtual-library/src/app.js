@@ -4,8 +4,8 @@ import { SearchError } from './catalog/index.js';
 import { createDetailsSync } from './catalog/details.js';
 import { createCoverSync } from './covers.js';
 import { UpstreamError } from './http-client.js';
-import { ActionError, applyAction } from './library/actions.js';
-import { toView } from './library/state.js';
+import { ActionError, afterLookUp, applyAction } from './library/actions.js';
+import { findItem, toView } from './library/state.js';
 import { SseHub } from './sse.js';
 import { resolveInside, sendFile } from './static.js';
 
@@ -88,11 +88,25 @@ export function createApp({
 
   async function dispatch(req, res) {
     const action = await readJsonBody(req);
-    const result = applyAction(state, action, { now: now(), allowImage: catalog.isAllowedImage });
+    const at = now();
+    const from = action?.type === 'setStatus' ? findItem(state, action.itemId)?.status : null;
+    const result = applyAction(state, action, { now: at, allowImage: catalog.isAllowedImage });
     changed();
     sendJson(res, 200, result);
     coverSync.sync();
     detailsSync.sync();
+    if (from) lookUpMovedSeries(findItem(state, action.itemId), from, at);
+  }
+
+  /**
+   * A series moved to Waiting, or from it back to Pending: looked up now, not at its weekly look, so a season that's
+   * just out counts as seen (to Waiting) or is where you left off (back to Pending).
+   */
+  function lookUpMovedSeries(item, from, at) {
+    if (item?.category !== 'series' || from === item.status) return;
+    if (item.status !== 'waiting' && !(item.status === 'pending' && from === 'waiting')) return;
+    const caughtUpAt = state.setupStep !== null ? null : at;     // as setStatus kept it
+    detailsSync.lookUpNow(item, () => afterLookUp(item, { at: caughtUpAt, from })).catch(() => {});
   }
 
   async function search(res, searchParams) {

@@ -117,6 +117,7 @@ function yearReview(dated, seen, year) {
     genres: topGenres(items, 3),
     busiestMonth: most > 1 ? perMonth.indexOf(most) : null,      // only when one stands out
     time: { ...timeSpent(items), episodes },
+    seriesFinished: items.filter((item) => item.category === 'series').length,   // next to the episodes (of others too)
   };
 }
 

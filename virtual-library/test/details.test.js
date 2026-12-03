@@ -14,6 +14,17 @@ const quiet = { warn() {} };
 const syncWith = (state, catalog, changes = { count: 0 }) =>
   createDetailsSync({ state, catalog, onChange: () => changes.count++, now: () => NOW, logger: quiet });
 
+test('an item can be looked up now, whenever it was last; what then changes is told once', async () => {
+  /** @type {{ items: any[] }} */
+  const state = { items: [series('a', { seasons: 2, episodes: 16, genres: [], runtime: 50, detailsAt: NOW - DAY })] };
+  const changes = { count: 0 };
+  const sync = syncWith(state, { async detailsOf() { return { seasons: 3, episodes: 24 }; } }, changes);
+  let after = null;
+  assert.equal(await sync.lookUpNow(state.items[0], (item) => { after = item.episodes; }), true);
+  assert.deepEqual([state.items[0].episodes, after, changes.count], [24, 24, 1]);
+  assert.equal(await sync.lookUpNow({ ...state.items[0], source: null }), false);              // typed in by hand
+});
+
 test('fills in items not looked up yet, one at a time, and tells screens', async () => {
   /** @type {{ items: any[] }} */
   const state = { items: [movie('a'), movie('b', { runtime: 90, genres: ['Drama'], detailsAt: NOW - DAY }), movie('c', { source: null }),

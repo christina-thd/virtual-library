@@ -22,22 +22,27 @@ export function createDetailsSync({ state, catalog, onChange, now = Date.now, lo
     return ['series', 'comic'].includes(item.category) && item.status !== 'done' && now() - item.detailsAt > WEEK;
   }
 
+  /** Looks an item up and keeps what the catalog says: true when it did. */
+  async function lookUp(item) {
+    let details;
+    try {
+      details = await catalog.detailsOf(item.category, item.source);
+    } catch (err) {
+      logger.warn(`Details of "${item.title}" not found: ${err.message}`);
+      return false;                                    // tried again when the add-on restarts
+    }
+    if (!state.items.includes(item)) return false;     // removed meanwhile
+    for (const field of detailFields(item.category)) item[field] = details?.[field] ?? item[field] ?? null;
+    item.genres ??= [];                                // looked up: none known (not "not looked up yet")
+    for (const c of item.caughtUp ?? []) c.episodes ??= item.episodes;   // caught up before they were known
+    item.detailsAt = now();
+    return true;
+  }
+
   async function lookUpMissing() {
     for (let item = state.items.find(needsLookUp); item; item = state.items.find(needsLookUp)) {
       tried.add(item.id);
-      let details;
-      try {
-        details = await catalog.detailsOf(item.category, item.source);
-      } catch (err) {
-        logger.warn(`Details of "${item.title}" not found: ${err.message}`);
-        continue;                                      // tried again when the add-on restarts
-      }
-      if (!state.items.includes(item)) continue;       // removed meanwhile
-      for (const field of detailFields(item.category)) item[field] = details?.[field] ?? item[field] ?? null;
-      item.genres ??= [];                              // looked up: none known (not "not looked up yet")
-      for (const c of item.caughtUp ?? []) c.episodes ??= item.episodes;   // caught up before they were known
-      item.detailsAt = now();
-      onChange();
+      if (await lookUp(item)) onChange();
     }
   }
 
@@ -46,5 +51,18 @@ export function createDetailsSync({ state, catalog, onChange, now = Date.now, lo
     return running;
   }
 
-  return { sync };
+  /**
+   * One item looked up now, whenever it was last (a series just moved to or from Waiting: a new season may be out).
+   * `then` gets to change it further before the screens are told; true when it was found.
+   * @param {any} item  @param {(item: any) => void} [then]
+   */
+  async function lookUpNow(item, then = () => {}) {
+    if (!item.source) return false;
+    const found = await lookUp(item);
+    if (found) then(item);
+    if (found) onChange();
+    return found;
+  }
+
+  return { sync, lookUpNow };
 }

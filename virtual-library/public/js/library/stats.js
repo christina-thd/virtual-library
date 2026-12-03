@@ -130,9 +130,13 @@ function reviewHtml(s, kind) {
     `<button type="button" data-review="${c.id}" data-category="${c.id}" aria-label="${c.plural}: ${r.byCategory[c.id]}">${icon(c.id)}${r.byCategory[c.id]}</button>`).join('');
   const tiles = timeTiles(r.time);
   const spent = kindsOf(kind).filter((k) => tiles[k.id][0] !== '0' && tiles[k.id][0] !== '0h');
+  // next to the episodes (all of them, also of series not finished): the series finished entirely
+  const seriesTile = r.seriesFinished ? `<div class="stats-number" data-category="series"><strong>${number(r.seriesFinished)}</strong>
+    <span>${icon('series')}series finished</span></div>` : '';
+  const numbers = spent.map((k) => timeNumbers(r.time, [k]) + (k.id === 'series' ? seriesTile : '')).join('');
   const time = spent.length ? `
     <div class="review-time"><span class="stats-note">${timeTitle(kind)}</span>
-      <div class="stats-summary">${timeNumbers(r.time, spent)}</div>
+      <div class="stats-summary">${numbers}</div>
     </div>` : '';
   const facts = [
     r.genres.length ? ['Top genres', r.genres.map((g) => escapeHtml(g.name)).join(', ')] : null,

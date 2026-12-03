@@ -9,6 +9,7 @@
 - Home screen says how many are still to go
 - Stats list each category's average rating
 - Tabs fit counts in the hundreds
+- Year in review shows the series finished next to the episodes
 
 ## 4.3.0
 - Search books in English or Greek
